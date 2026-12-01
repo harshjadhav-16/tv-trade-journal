@@ -108,3 +108,12 @@ Telegram/Discord confirmations on each trade · CSV/Google Sheets export · per-
 ## License / disclaimer
 
 MIT. For education and tooling purposes only. Not investment advice; no signals are provided or implied.
+
+---
+
+## Live Performance & Custom Trading Automation
+
+- **Live Auto-Synced Strategy Stats:** Check [`PERFORMANCE.md`](./PERFORMANCE.md) for daily R-multiple and expectancy metrics updated automatically by our execution engine.
+- **Need a Custom TradingView Webhook Bot or Broker Bridge?**
+  - Hire me on **Fiverr** or **Upwork** (`harshjadhav-16`) for custom FastAPI webhook receivers, R-multiple analytics dashboards, and FYERS / Zerodha / broker API execution setups.
+- **Support Open-Source Development:** Click the **Sponsor** button at the top of this repository or check [`.github/FUNDING.yml`](./.github/FUNDING.yml).
