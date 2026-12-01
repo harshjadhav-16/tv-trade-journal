@@ -117,3 +117,5 @@ MIT. For education and tooling purposes only. Not investment advice; no signals 
 - **Need a Custom TradingView Webhook Bot or Broker Bridge?**
   - Hire me on **Fiverr** or **Upwork** (`harshjadhav-16`) for custom FastAPI webhook receivers, R-multiple analytics dashboards, and FYERS / Zerodha / broker API execution setups.
 - **Support Open-Source Development:** Click the **Sponsor** button at the top of this repository or check [`.github/FUNDING.yml`](./.github/FUNDING.yml).
+
+- **Get the Ready-to-Deploy Pro Kit:** [https://gumroad.com](https://gumroad.com)
