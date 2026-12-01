@@ -242,66 +242,65 @@ try:
 
     app = FastAPI(title="Trade Journal Webhook")
 
-    
-from fastapi.responses import HTMLResponse
+    from fastapi.responses import HTMLResponse
 
-@app.get("/", response_class=HTMLResponse)
-def dashboard(strategy: Optional[str] = None):
-    with closing(connect()) as conn:
-        stats = analyze(conn, strategy=strategy)
-        sql = "SELECT id, received_at, strategy, symbol, side, entry_price, stop_price, exit_price, qty, pnl, r_multiple FROM trades"
-        args = ()
-        if strategy:
-            sql += " WHERE strategy = ?"
-            args = (strategy,)
-        rows = conn.execute(sql + " ORDER BY id DESC LIMIT 30", args).fetchall()
-        strategies = [r["strategy"] for r in conn.execute("SELECT DISTINCT strategy FROM trades ORDER BY strategy").fetchall()]
+    @app.get("/", response_class=HTMLResponse)
+    def dashboard(strategy: Optional[str] = None):
+        with closing(connect()) as conn:
+            stats = analyze(conn, strategy=strategy)
+            sql = "SELECT id, received_at, strategy, symbol, side, entry_price, stop_price, exit_price, qty, pnl, r_multiple FROM trades"
+            args = ()
+            if strategy:
+                sql += " WHERE strategy = ?"
+                args = (strategy,)
+            rows = conn.execute(sql + " ORDER BY id DESC LIMIT 30", args).fetchall()
+            strategies = [r["strategy"] for r in conn.execute("SELECT DISTINCT strategy FROM trades ORDER BY strategy").fetchall()]
 
-    opts = '<option value="">All Strategies</option>' + "".join(
-        f'<option value="{s}" {"selected" if s == strategy else ""}>{s}</option>' for s in strategies
-    )
-    if stats:
-        pf = "∞" if math.isinf(stats["profit_factor"]) else f'{stats["profit_factor"]:.2f}'
-        exp_cls = "green" if stats["expectancy_r"] >= 0 else "red"
-        tot_cls = "green" if stats["total_r"] >= 0 else "red"
-        cards = f"""
-        <div class="grid">
-          <div class="stat"><small>Trades</small><strong>{stats["trades"]}</strong></div>
-          <div class="stat"><small>Win Rate</small><strong>{stats["win_rate"]:.1%}</strong></div>
-          <div class="stat"><small>Expectancy</small><strong class="{exp_cls}">{stats["expectancy_r"]:+.3f}R</strong></div>
-          <div class="stat"><small>Total R</small><strong class="{tot_cls}">{stats["total_r"]:+.2f}R</strong></div>
-          <div class="stat"><small>Profit Factor</small><strong>{pf}</strong></div>
-          <div class="stat"><small>Max DD / SQN</small><strong>{stats["max_drawdown_r"]:.2f}R / {stats["sqn"]:.2f}</strong></div>
-        </div>"""
-    else:
-        cards = '<div class="card">No trades logged yet. Send a POST to /webhook or run demo.</div>'
+        opts = '<option value="">All Strategies</option>' + "".join(
+            f'<option value="{s}" {"selected" if s == strategy else ""}>{s}</option>' for s in strategies
+        )
+        if stats:
+            pf = "∞" if math.isinf(stats["profit_factor"]) else f'{stats["profit_factor"]:.2f}'
+            exp_cls = "green" if stats["expectancy_r"] >= 0 else "red"
+            tot_cls = "green" if stats["total_r"] >= 0 else "red"
+            cards = f"""
+            <div class="grid">
+              <div class="stat"><small>Trades</small><strong>{stats["trades"]}</strong></div>
+              <div class="stat"><small>Win Rate</small><strong>{stats["win_rate"]:.1%}</strong></div>
+              <div class="stat"><small>Expectancy</small><strong class="{exp_cls}">{stats["expectancy_r"]:+.3f}R</strong></div>
+              <div class="stat"><small>Total R</small><strong class="{tot_cls}">{stats["total_r"]:+.2f}R</strong></div>
+              <div class="stat"><small>Profit Factor</small><strong>{pf}</strong></div>
+              <div class="stat"><small>Max DD / SQN</small><strong>{stats["max_drawdown_r"]:.2f}R / {stats["sqn"]:.2f}</strong></div>
+            </div>"""
+        else:
+            cards = '<div class="card">No trades logged yet. Send a POST to /webhook or run demo.</div>'
 
-    tr_html = "".join(
-        f'<tr><td>{r["symbol"]}</td><td>{r["strategy"]}</td><td>{r["side"].upper()}</td>'
-        f'<td>{r["entry_price"]} → {r["exit_price"]}</td>'
-        f'<td class="{"green" if r["r_multiple"] >= 0 else "red"}">{r["r_multiple"]:+.2f}R</td></tr>'
-        for r in rows
-    ) or '<tr><td colspan="5">No trades recorded yet.</td></tr>'
+        tr_html = "".join(
+            f'<tr><td>{r["symbol"]}</td><td>{r["strategy"]}</td><td>{r["side"].upper()}</td>'
+            f'<td>{r["entry_price"]} → {r["exit_price"]}</td>'
+            f'<td class="{"green" if r["r_multiple"] >= 0 else "red"}">{r["r_multiple"]:+.2f}R</td></tr>'
+            for r in rows
+        ) or '<tr><td colspan="5">No trades recorded yet.</td></tr>'
 
-    return f"""<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>TV Trade Journal — R-Multiple Analytics</title><style>
-    body{{background:#0b0f17;color:#e6edf3;font-family:system-ui,sans-serif;margin:0;padding:14px;max-width:820px;margin:auto}}
-    .top{{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}}
-    select{{background:#161b22;color:#e6edf3;border:1px solid #30363d;padding:8px;border-radius:8px}}
-    .grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}}
-    .stat,.card{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px}}
-    .stat small{{display:block;color:#8b949e;font-size:12px}}.stat strong{{font-size:18px}}
-    .green{{color:#3fb950}}.red{{color:#f85149}}
-    table{{width:100%;border-collapse:collapse;font-size:13px}}
-    th,td{{text-align:left;padding:8px 6px;border-bottom:1px solid #21262d}}th{{color:#8b949e}}
-    </style></head><body>
-    <div class="top"><h3>TV Trade Journal</h3>
-    <form method="get"><select name="strategy" onchange="this.form.submit()">{opts}</select></form></div>
-    {cards}
-    <div class="card"><table><thead><tr><th>Symbol</th><th>Strategy</th><th>Side</th><th>Entry → Exit</th><th>R</th></tr></thead>
-    <tbody>{tr_html}</tbody></table></div></body></html>"""
+        return f"""<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>TV Trade Journal — R-Multiple Analytics</title><style>
+        body{{background:#0b0f17;color:#e6edf3;font-family:system-ui,sans-serif;margin:0;padding:14px;max-width:820px;margin:auto}}
+        .top{{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}}
+        select{{background:#161b22;color:#e6edf3;border:1px solid #30363d;padding:8px;border-radius:8px}}
+        .grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}}
+        .stat,.card{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px}}
+        .stat small{{display:block;color:#8b949e;font-size:12px}}.stat strong{{font-size:18px}}
+        .green{{color:#3fb950}}.red{{color:#f85149}}
+        table{{width:100%;border-collapse:collapse;font-size:13px}}
+        th,td{{text-align:left;padding:8px 6px;border-bottom:1px solid #21262d}}th{{color:#8b949e}}
+        </style></head><body>
+        <div class="top"><h3>TV Trade Journal</h3>
+        <form method="get"><select name="strategy" onchange="this.form.submit()">{opts}</select></form></div>
+        {cards}
+        <div class="card"><table><thead><tr><th>Symbol</th><th>Strategy</th><th>Side</th><th>Entry → Exit</th><th>R</th></tr></thead>
+        <tbody>{tr_html}</tbody></table></div></body></html>"""
 
-@app.get("/health")
+    @app.get("/health")
     def health():
         with closing(connect()) as conn:
             conn.execute("SELECT 1")
